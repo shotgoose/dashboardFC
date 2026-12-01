@@ -1,6 +1,7 @@
 # format, send, and log sensor data
 import os, csv
 from datetime import datetime
+import time
 
 # file name for log
 date_time = datetime.now().strftime("%Y-%m-%d_%I-%M-%S-%p")
@@ -36,6 +37,7 @@ def need_header(path: str) -> bool:
 def collect():
     global fetch_count
     fetch_count += 1
+    step()
     car = {
         "rpm": rpm(), "mph": mph(), "coolant_temp": coolant_temp(), "oil_pressure": oil_pressure(),
         "voltage": voltage(), "fuel_level": fuel_level(), "mpg": mpg(),
@@ -96,19 +98,94 @@ def write():
         print(f"[log write error] {e}")
 
 # sensor data fetch functions
-index = 0
-def rpm():
-    return 3000
 
 TRANS_REVOLUTIONS_PER_MILE = 1025
 MINUTES_PER_HOUR = 60
-
 TRANS_RPM_TO_MPH = MINUTES_PER_HOUR / TRANS_REVOLUTIONS_PER_MILE
 
-def mph():
-    input_rpm = 1025
+# drive simulation for ui test
+IDLE_RPM = 900
+REDLINE = 7000
+SHIFT_RPM = 6500
+SHIFT_TIME = 0.6
+START_IDLE_TIME = 0.5
+GEAR_RATIOS = [14.76, 8.54, 5.89, 4.24, 3.415]
+GEAR_ACCEL = [8.5, 7.4, 6.7, 5.6, 3.8]
 
-    return input_rpm * TRANS_RPM_TO_MPH
+sim = {
+    "last": None,
+    "gear": 0,
+    "mph": 0.0,
+    "rpm": IDLE_RPM,
+    "shift_left": 0.0,
+    "idle_left": START_IDLE_TIME,
+    "odometer": 147994.8,
+    "trip": 54.0,
+    "shift_start_rpm": IDLE_RPM,
+}
+
+def engine_rpm():
+    trans_rpm = sim["mph"] / TRANS_RPM_TO_MPH
+    return max(IDLE_RPM, min(REDLINE, trans_rpm * GEAR_RATIOS[sim["gear"]]))
+
+def step():
+    """Advance the drive simulation by the real time since the last call."""
+    now = time.monotonic()
+    if sim["last"] is None:
+        sim["last"] = now
+    dt = min(now - sim["last"], 0.25)
+    sim["last"] = now
+
+    g = sim["gear"]
+    top_gear = len(GEAR_RATIOS) - 1
+
+    if sim["idle_left"] > 0:                  # sitting at idle
+        sim["idle_left"] -= dt
+        sim["rpm"] = engine_rpm()
+    elif sim["shift_left"] > 0:               # clutch in: rpm eases to the new gear's rpm
+        sim["shift_left"] = max(0.0, sim["shift_left"] - dt)
+        sim["mph"] = max(0.0, sim["mph"] - 1.5 * dt)
+        p = 1 - sim["shift_left"] / SHIFT_TIME
+        ease = 1 - (1 - p) ** 2               # fast at first, settling at the end
+        target = engine_rpm()
+        start = sim["shift_start_rpm"]
+        sim["rpm"] = start + (target - start) * ease
+    else:                                     # full throttle
+        sim["mph"] += GEAR_ACCEL[g] * dt
+        sim["rpm"] = engine_rpm()
+
+    # shift (or restart the run after the top of 5th)
+    limit = SHIFT_RPM if g < top_gear else REDLINE
+    if sim["rpm"] >= limit and sim["shift_left"] <= 0 and sim["idle_left"] <= 0:
+        if g < top_gear:
+            sim["gear"] += 1
+            sim["shift_left"] = SHIFT_TIME
+            sim["shift_start_rpm"] = sim["rpm"]
+        else:
+            sim["gear"] = 0
+            sim["mph"] = 0.0
+            sim["idle_left"] = 1.0
+            sim["rpm"] = engine_rpm()
+
+    # distance covered this step
+    miles = sim["mph"] * dt / 3600
+    sim["odometer"] += miles
+    sim["trip"] += miles
+    
+def rpm():
+    return int(sim["rpm"])
+
+def mph():
+    return round(sim["mph"], 1)
+
+def mpg():
+    return round(22 - 1.6 * (sim["rpm"] / 1000), 1)
+
+def odometer():
+    return round(sim["odometer"], 2)
+
+def trip():
+    return round(sim["trip"], 2)
 
 def coolant_temp():
     return 86
@@ -121,15 +198,6 @@ def voltage():
 
 def fuel_level():
     return 45
-
-def mpg():
-    return 14.2
-
-def odometer():
-    return 147994
-
-def trip():
-    return 54
 
 def fuel_range():
     return 102

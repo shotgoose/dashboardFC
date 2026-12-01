@@ -4,16 +4,16 @@ import { Car } from '../Car.js';
 const car = Car.fetch();
 
 // handles data formatting and output
-const coolant_temp = {title: 'WTR TEMP', unit: '°C', ref: 'coolant_temp', r: (3 / 4) * Math.PI, minLength: 2}
-const oil_pressure = {title: 'OIL PRES', unit: 'psi', ref: 'oil_pressure', r: (1 / 2) * Math.PI, minLength: 2}
-const voltage = {title: 'VOLTS', unit: 'V', ref: 'voltage', x: 0, y: 0, r: (5 / 4) * Math.PI, minLength: 3}
-const fuel_level = {title: 'FUEL', unit: '%', ref: 'fuel_level', r: (1 / 4) * Math.PI, minLength: 2}
-const mpg = {title: 'MILEAGE', unit: 'mpg', ref: 'mpg', r: (7 / 4) * Math.PI, minLength: 3}
+const coolant_temp = {title: 'WTR TEMP', unit: '°C', ref: 'coolant_temp', r: (3 / 4) * Math.PI, minLength: 2, decimalPlaces: 0}
+const oil_pressure = {title: 'OIL PRES', unit: 'psi', ref: 'oil_pressure', r: (1 / 2) * Math.PI, minLength: 2, decimalPlaces: 0}
+const voltage = {title: 'VOLTS', unit: 'V', ref: 'voltage', x: 0, y: 0, r: (5 / 4) * Math.PI, minLength: 3, decimalPlaces: 1}
+const fuel_level = {title: 'FUEL', unit: '%', ref: 'fuel_level', r: (1 / 4) * Math.PI, minLength: 2, decimalPlaces: 0}
+const mpg = {title: 'MILEAGE', unit: 'mpg', ref: 'mpg', r: (7 / 4) * Math.PI, minLength: 3, decimalPlaces: 1}
 
 //speedo values
-const odometer = {ref: 'odometer', element: document.getElementById('odometer-reading'), minLength: 6};
-const trip = {ref: 'trip', element: document.getElementById('trip-reading'), minLength: 3};
-const range = {ref: 'range', element: document.getElementById('range-reading'), minLength: 3};
+const odometer = {ref: 'odometer', element: document.getElementById('odometer-reading'), minLength: 6, decimalPlaces: 0};
+const trip = {ref: 'trip', element: document.getElementById('trip-reading'), minLength: 3, decimalPlaces: 0};
+const range = {ref: 'range', element: document.getElementById('range-reading'), minLength: 3, decimalPlaces: 0};
 
 const modelLabels = [ coolant_temp, oil_pressure, voltage, fuel_level, mpg];
 const labels = [ coolant_temp, oil_pressure, voltage, fuel_level, mpg, odometer, trip, range];
@@ -78,7 +78,7 @@ function update(dt) {
     for (let i = 0; i < labels.length; i++) {
         const label = labels[i];
 
-        const val = car[label.ref];
+        const val = (Math.floor(car[label.ref] * Math.pow(10, label.decimalPlaces)) / Math.pow(10, label.decimalPlaces)).toFixed(label.decimalPlaces);
         const str = val.toString().padStart(label.minLength, '0');
         label.element.textContent = str;
     }

@@ -28,12 +28,12 @@ function setMessage() {
     }
     // case overrevving while warming
     else if (car.coolant_temp < car.min_coolant_temp && car.rpm > car.max_cold_revs) {
-        messageContent = "SHIFT UP";
+        messageContent = "HIGH RPM";
         urgent = true;
     }
     // case: over 7k revs
     else if (car.rpm > car.max_safe_rpm) {
-        messageContent = "SHIFT UP";
+        messageContent = "HIGH RPM";
         urgent = true;
     }
     // case: warming taking too long
@@ -71,11 +71,11 @@ function setMessage() {
         messageContent = "FUEL LOW";
         urgent = false;
     }
-    // case: lower than expected mileage
-    else if (car.mpg <= car.expected_mpg) {
-        messageContent = "LOW MPG";
-        urgent = false;
-    }
+    // // case: lower than expected mileage
+    // else if (car.mpg <= car.expected_mpg) {
+    //     messageContent = "LOW MPG";
+    //     urgent = false;
+    // }
     // case: no message
     else {
         messageContent = "";
